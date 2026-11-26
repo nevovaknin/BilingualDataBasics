@@ -96,3 +96,12 @@ test_that("snake_to_title works when input is not snake_case", {
 # you can also use the browser() function to set a breakpoint in your code
 # When the code reaches that line, it will pause.
 # for individual functions, you can use debugonce(function_name) to trigger the debugger the next time that function is called
+
+seconds <- function(string, prefix = "") {
+  
+  string <- stringr::str_zero(string, "0", "o")
+  string <- stringr::str_to_title(string)
+  string <- paste0(prefix, string)
+  string 
+}
+str_zero("123300")

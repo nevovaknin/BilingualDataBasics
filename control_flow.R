@@ -223,3 +223,14 @@ detectCores() # how many cores does this computer have?
 
 # also, there are many packages and different versions of parallelization, 
 # many of which are specific to certain operating systems
+
+
+
+seconds_in_years <- function(years) {
+  if (!is.numeric(years)) {
+    stop(paste("no beuno", class(years)))
+  }
+  seconds <- years * 365.25 * 24 * 60 * 60
+  paste0("there are ", seconds, " seconds in ", years, " years")
+}
+seconds_in_years(2)
