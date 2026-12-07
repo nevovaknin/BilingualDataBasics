@@ -3,3 +3,4 @@ data/
 *_atus.py
 *.html
 *.pdf
+.quarto

@@ -20,3 +20,9 @@ Use a loop and your `likert_score()` function to score every response from Exerc
 
 1. Add `"no opinion"` to the responses. Change your function so that an unknown label raises an error, and use `try`/`except` (Python) or `tryCatch()` (R) in the loop to record a missing value instead of crashing.
 2. Do the same scoring again without writing a loop: use a comprehension, `map()`, or `sapply()`/`vapply()`.
+
+## 7. Files and the Operating System
+
+Make a data frame of every file in `data/` (including sub-folders) with its extension and its size in MB, sorted from largest to smallest, and save it as a CSV in a temporary folder. (Hint: `fs::dir_info()` in R, `Path.rglob()` in Python.)
+
+**Bonus:** Turn it into a script that takes the folder name from the terminal.
