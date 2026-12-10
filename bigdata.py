@@ -62,8 +62,8 @@ nyc.head().collect() # peek at the first few rows
 
 # First example ----------------------------------------------------------
 
-# This runs instantly because nothing is computed yet (lazy evaluation) - q1 is
-# just a query:
+# This runs instantly because nothing is computed yet (lazy evaluation) 
+# - q1 is just a query:
 q1 = (
     nyc
     .group_by("passenger_count")

@@ -53,8 +53,8 @@ nyc # printing only reads the first few rows
 
 # First example ----------------------------------------------------------
 
-# This runs instantly because nothing is computed yet (lazy evaluation) - q1 is
-# just a query:
+# This runs instantly because nothing is computed yet (lazy evaluation) 
+# - q1 is just a query:
 q1 <- nyc |>
   summarise(
     mean_tip = mean(tip_amount),
