@@ -33,7 +33,7 @@ dir.create("data/raw", recursive = TRUE, showWarnings = FALSE)
 ## Download --------------------------------------------
 
 # Add /download to the file's URL, and save the result to disk:
-guid <- "3b67j"
+guid <- "aur2t"
 request(paste0("https://osf.io/", guid, "/download")) |>
   req_perform(path = "data/raw/anchoring.sav")
 
@@ -75,7 +75,7 @@ library(duckplyr)
 db_exec("INSTALL httpfs") # the DuckDB extension for web files
 db_exec("LOAD httpfs")
 
-emotions_lazy <- read_parquet_duckdb(
+eemotions_lazy <- read_parquet_duckdb(
   "hf://datasets/google-research-datasets/go_emotions/simplified/train-00000-of-00001.parquet"
 )
 emotions_lazy # text, labels, id
