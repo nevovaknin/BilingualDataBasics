@@ -332,15 +332,15 @@ ggplot(group_means, aes(x = factor(nFingers), y = mean_rt, fill = Group)) +
 # and has three layers, drawn in this order: the raw data, a boxplot, and the
 # means in red.
 
-# ggplot(cells, aes(x = ___, y = ___)) +
-#   geom____(width = 0.1, alpha = ___) +
-#   geom____(width = 0.4, outlier.shape = NA, fill = NA) +
-#   stat_summary(fun = ___, geom = "___", colour = "red", size = 4) +
-#   labs(
-#     title = "___",
-#     x     = "___",
-#     y     = "___"
-#   )
+ ggplot(cells, aes(x = nFingers, y = mean_rt, group = nFingers)) +
+   geom_jitter(width = 0.1, alpha = 0.5) +
+   geom_boxplot(width = 0.4, outlier.shape = NA, fill = NA) +
+   stat_summary(fun = mean, geom = "point", colour = "red", size = 4) +
+   labs(
+     title = "Participants means: raw data, boxplot, and mean (red)",
+     x     = "Number of stimuli",
+     y     = "Mean reaction time (ms)"
+  )
 
 # Question: what happens if x is nFingers and not factor(nFingers)?
 # Question: why does the boxplot need outlier.shape = NA here?
