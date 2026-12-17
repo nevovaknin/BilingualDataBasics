@@ -194,15 +194,15 @@ ggplot(cells, aes(x = nFingers, y = mean_rt, group = sID, colour = Group)) +
 # on each axis, what makes one line per participant, which variable is mapped
 # to colour, and the title, axis titles and legend title.
 
-# ggplot(___, aes(x = ___, y = ___, group = ___, colour = ___)) +
-#   geom____(alpha = 0.5) +
-#   geom____() +
-#   labs(
-#     title  = "___",
-#     x      = "___",
-#     y      = "___",
-#     colour = "___"
-#   )
+ggplot(cells, aes(x = nFingers, y = accuracy, group = sID, colour = Group)) +
+  geom_line(alpha = 0.5) +
+  geom_point() +
+  labs(
+    title  = "Most participants are accurate for every number of stimuli",
+    x      = "Number of stimuli",
+    y      = "Proportion of correct trials",
+    colour = "Group"
+  )
 
 # Bonus: two participants are far less accurate than the rest. Find out who
 # they are with filter() on the table (their points are hard to tell apart
@@ -226,11 +226,11 @@ ggplot(trials, aes(x = rt)) +
   geom_histogram(bins = 10)
 
 ggplot(trials, aes(x = rt)) +
-  geom_histogram(binwidth = 50, colour = "white")
+  geom_histogram(binwidth = 50, fill = "steelblue")
 
 # A density curve is a smoothed histogram.
 ggplot(trials, aes(x = rt)) +
-  geom_density(fill = "grey80")
+  geom_density(fill = "steelblue")
 
 # Several groups: map fill, and set alpha so that the curves stay visible.
 ggplot(trials, aes(x = rt, fill = Group)) +
