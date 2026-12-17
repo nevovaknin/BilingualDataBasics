@@ -39,7 +39,7 @@ library(tidyverse)
 # The steps below repeat the import, cleaning and join from that lesson.
 
 participants <- read_csv(
-  "deaf_numer_sinfo.csv",
+  "data/deaf_numer_sinfo.csv",
   col_types = cols(
     sID   = col_integer(),
     Group = col_factor(levels = c("NH", "Deaf")),
@@ -49,7 +49,7 @@ participants <- read_csv(
 ) |>
   mutate(Group = fct_recode(Group, Hearing = "NH"))
 
-all_trials <- haven::read_sav("deaf_numer.sav") |>
+all_trials <- haven::read_sav("data/deaf_numer.sav") |>
   mutate(across(everything(), as.integer)) |>
   filter(block > 1, !sID %in% c(9, 32)) |>      # as in the tidyverse lesson
   left_join(participants, by = "sID")
@@ -113,7 +113,7 @@ ggplot(cells, aes(x = nFingers, y = mean_rt)) +
 # ggplot treats "steelblue" as data (a variable with one value), gives it the
 # first default colour and draws a legend for it.
 ggplot(cells, aes(x = nFingers, y = mean_rt)) +
-  geom_point(aes(colour = "steelblue"))
+  geom_point(aes(colour = sex))
 
 # TRY IT: Colour the points by sex. Then make every point size 4.
 #         Which of the two goes inside aes()?
@@ -132,6 +132,9 @@ ggplot(cells, aes(x = nFingers, y = mean_rt)) +
 # ... or mapped
 ggplot(cells, aes(x = nFingers, y = mean_rt, colour = Group, shape = sex)) +
   geom_point(size = 3, alpha = 0.6)
+
+ggplot(cells, aes(x = nFingers, y = mean_rt, colour = Group, shape = sex, size = accuracy)) +
+  geom_point(alpha = 0.6)
 
 # TRY IT: Map size to accuracy. What does the legend show now?
 
