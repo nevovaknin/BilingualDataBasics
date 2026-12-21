@@ -430,19 +430,6 @@ ggsave("my_first_figure.png", width = 15, height = 10, units = "cm")
 # titles; theme_bw().
 # Save your figure as exercise_3.png, 20 cm wide and 9 cm high.
 
-ggplot(cells, aes(x = nFingers, y = mean_rt)) +
-  geom_line(aes(group = sID), colour = "grey70", alpha = 0.5) +
-  stat_summary(fun = mean, geom = "line", colour = "red", linewidth = 1.5, aes(group = 1)) +
-  stat_summary(fun = mean, geom = "point", colour = "red", size = 4) +
-  facet_wrap(~ Group) +
-  labs(
-    title = "In both groups, five stimuli are counted faster than four",
-    x     = "Number of stimuli",
-    y     = "Mean reaction time (ms)"
-  ) +
-  theme_bw()
-
-ggsave("exercise_3.png", width = 20, height = 9, units = "cm")
 
 
 
@@ -594,3 +581,19 @@ good_3
 #   Nothing is drawn: there is no geom yet.
 #   One box or one zigzag line where you expected several: the grouping
 #   variable is a number (use factor()), or group = is missing.
+
+
+ggplot(cells, aes(x = nFingers, y = mean_rt)) +
+  geom_line(aes(group = sID), colour = "grey70", alpha = 0.5) +
+  stat_summary(fun = mean, geom = "line", colour = "red", linewidth = 1.5, aes(group = 1)) +
+  stat_summary(fun = mean, geom = "point", colour = "red", size = 4) +
+  facet_wrap(~ Group) +
+  labs(
+    title = "In both groups, five stimuli are counted faster than four",
+    x     = "Number of stimuli",
+    y     = "Mean reaction time (ms)"
+  ) +
+  theme_bw()
+
+ggsave("exercise_3.png", width = 20, height = 9, units = "cm")
+
