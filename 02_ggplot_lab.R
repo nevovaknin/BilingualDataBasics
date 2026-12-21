@@ -597,3 +597,27 @@ ggplot(cells, aes(x = nFingers, y = mean_rt)) +
 
 ggsave("exercise_3.png", width = 20, height = 9, units = "cm")
 
+#bad_plot
+bad_fig <- ggplot(trials, aes(x = factor(nFingers), y = rt, fill = factor(nFingers))) +
+  stat_summary(fun = mean, geom = "col", colour = "black", linewidth = 2) +
+  coord_cartesian(ylim = c(1000, 1500)) +
+  labs(title = "rt by nFingers") +
+  theme_dark()
+bad_fig
+
+ggsave("bad.png", bad_fig, width = 15, height = 10, units = "cm")
+
+
+#good_plot
+
+good_fig <- ggplot(trials, aes(x = rt)) +
+  geom_histogram(bins = 60) +
+  labs(
+    title = "Most reaction times are fast, but a few trials are very slow",
+    x     = "Reaction time (ms)",
+    y     = "Number of trials"
+  ) +
+  theme_bw()
+good_fig
+
+ggsave("good.png", good_fig, width = 15, height = 10, units = "cm")
