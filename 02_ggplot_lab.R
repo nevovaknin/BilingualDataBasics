@@ -432,6 +432,8 @@ ggsave("my_first_figure.png", width = 15, height = 10, units = "cm")
 
 
 
+
+
 # Bonus: show reaction time and accuracy in one figure, with one row of panels
 # per measure. The two measures sit in two columns, and facets need them in
 # one column, so reshape the data to long format first with pivot_longer()
@@ -579,3 +581,43 @@ good_3
 #   Nothing is drawn: there is no geom yet.
 #   One box or one zigzag line where you expected several: the grouping
 #   variable is a number (use factor()), or group = is missing.
+
+
+ggplot(cells, aes(x = nFingers, y = mean_rt)) +
+  geom_line(aes(group = sID), colour = "grey70", alpha = 0.5) +
+  stat_summary(fun = mean, geom = "line", colour = "red", linewidth = 1.5, aes(group = 1)) +
+  stat_summary(fun = mean, geom = "point", colour = "red", size = 4) +
+  facet_wrap(~ Group) +
+  labs(
+    title = "In both groups, five stimuli are counted faster than four",
+    x     = "Number of stimuli",
+    y     = "Mean reaction time (ms)"
+  ) +
+  theme_bw()
+
+ggsave("exercise_3.png", width = 20, height = 9, units = "cm")
+
+#bad_plot
+bad_fig <- ggplot(trials, aes(x = factor(nFingers), y = rt, fill = factor(nFingers))) +
+  stat_summary(fun = mean, geom = "col", colour = "black", linewidth = 2) +
+  coord_cartesian(ylim = c(1000, 1500)) +
+  labs(title = "rt by nFingers") +
+  theme_dark()
+bad_fig
+
+ggsave("bad.png", bad_fig, width = 15, height = 10, units = "cm")
+
+
+#good_plot
+
+good_fig <- ggplot(trials, aes(x = rt)) +
+  geom_histogram(bins = 60) +
+  labs(
+    title = "Most reaction times are fast, but a few trials are very slow",
+    x     = "Reaction time (ms)",
+    y     = "Number of trials"
+  ) +
+  theme_bw()
+good_fig
+
+ggsave("good.png", good_fig, width = 15, height = 10, units = "cm")
