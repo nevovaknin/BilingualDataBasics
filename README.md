@@ -20,4 +20,4 @@ This course introduces the fundamentals of R and Python programming for data sci
 9.  Online Data Sources [R](online_data_sources.R) \| [py](online_data_sources.py)
 10. Web APIs [R](web_apis.R) \| [py](web_apis.py)
 11. Scraping [R](scraping.R) \| [py](scraping.py)
-12. Visualization [R](visualization.R) \| [py](visualization.py)
+12. Visualization R ([ggplot2](02_ggplot_lab.R), [figure design](03_figure_design.R)) \| [py](visualization.py)
