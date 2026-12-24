@@ -3,8 +3,8 @@
 # Data visualization, lab: ggplot2            (week 9, Thursday)
 #
 # How to use this file
-#   - Open it in Positron (or RStudio) from the folder that also holds
-#     deaf_numer.sav, deaf_numer_sinfo.csv and the folder "targets".
+#   - Open it in Positron (or RStudio) from the project folder, which also holds
+#     the folders "data" (deaf_numer.sav, deaf_numer_sinfo.csv) and "targets".
 #   - Most of the class is your own work. Each of Parts 1 to 3 starts with a
 #     short demonstration; then you work through the part at your own pace.
 #   - Run the code line by line (Ctrl/Cmd + Enter) and look at each plot.
@@ -35,11 +35,11 @@ library(tidyverse)
 #
 # Each row of the raw file is one trial.
 #
-# Put deaf_numer.sav and deaf_numer_sinfo.csv in your working directory.
+# Put deaf_numer.sav and deaf_numer_sinfo.csv in the "data" folder.
 # The steps below repeat the import, cleaning and join from that lesson.
 
 participants <- read_csv(
-  "deaf_numer_sinfo.csv",
+  "data/deaf_numer_sinfo.csv",
   col_types = cols(
     sID   = col_integer(),
     Group = col_factor(levels = c("NH", "Deaf")),
@@ -49,7 +49,7 @@ participants <- read_csv(
 ) |>
   mutate(Group = fct_recode(Group, Hearing = "NH"))
 
-all_trials <- haven::read_sav("deaf_numer.sav") |>
+all_trials <- haven::read_sav("data/deaf_numer.sav") |>
   mutate(across(everything(), as.integer)) |>
   filter(block > 1, !sID %in% c(9, 32)) |>      # as in the tidyverse lesson
   left_join(participants, by = "sID")

@@ -39,7 +39,7 @@ library(patchwork)
 # vibration to the start of the spoken answer, in milliseconds.
 
 participants <- read_csv(
-  "deaf_numer_sinfo.csv",
+  "data/deaf_numer_sinfo.csv",
   col_types = cols(
     sID   = col_integer(),
     Group = col_factor(levels = c("NH", "Deaf")),
@@ -49,7 +49,7 @@ participants <- read_csv(
 ) |>
   mutate(Group = fct_recode(Group, Hearing = "NH"))
 
-all_trials <- haven::read_sav("deaf_numer.sav") |>
+all_trials <- haven::read_sav("data/deaf_numer.sav") |>
   mutate(across(everything(), as.integer)) |>
   filter(block > 1, !sID %in% c(9, 32)) |>      # as in the tidyverse lesson
   left_join(participants, by = "sID")
