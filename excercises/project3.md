@@ -1,11 +1,15 @@
 # Project 3: Visualization
 
-A mini-project to practice telling a story with graphs in Python or R. In each part, you will import a dataset from the internet and make two graphs. You already have the headlines. Your job is to make graphs that tell the same story.
+A mini-project to practice telling a story with graphs in Python and R. In Parts 1 and 2, you will import a dataset from the internet and make two graphs. You already have the headlines. Your job is to make graphs that tell the same story. In Part 3, you will take one of your graphs further and try new ways of showing uncertainty.
+
+- **Deadline:** Monday, 4 January 2027, on Moodle.
+- **Work and submit individually.**
+- **Both languages:** do one of Parts 1 and 2 in R and the other in Python. You choose which.
 
 For every graph:
 
-- Use the headline as the title. A reader should be able to see that it is true (or how true it is) without reading anything else.
-- Add confidence intervals where they are needed. 
+- Use the headline as the title. A reader should be able to see that it is true (or how true it is) without reading anything else. These are presentation graphs, made for a slide or a talk; in Part 3 you will turn one of them into a manuscript figure.
+- Add confidence intervals where they are needed. For every interval you draw, say in a comment above the plotting code what it is (for example, a 95% CI of a mean) and what counts as one observation.
 - Label the axes in plain language (no variable names), and use colorblind-friendly colors.
 - Save the graph to a file from your script.
 
@@ -42,3 +46,59 @@ When you pay for a New York taxi by card, the screen offers three tip buttons. I
 5. In a comment, answer: How wide are the confidence intervals here, compared to Part 1? What kinds of uncertainty do they *not* tell you about?
 
 6. **Bonus**: Did the new buttons make passengers tip more, or less? Write your own headline, and make a graph to go with it.
+
+## Part 3: Showing what you do not know
+
+An error bar is one way to show uncertainty, and you have seen that readers often misread it. In this part you try others.
+
+### Instructions
+
+1. Make a new script, `uncertainty.R` or `uncertainty.py`. Choose one of your four graphs from Parts 1 and 2. In a comment, write one sentence that names the quantity that is uncertain and the unit of observation.
+
+2. Make two versions of that figure. Both show the same estimate and the same uncertainty.
+   - **Version A** uses a form from class: an error bar, a band, or the data under a summary.
+   - **Version B** uses a form that was not taught in class. All of these can be built from the data and from t-test intervals:
+     - **Several intervals in one mark.** Draw the 50%, 80% and 95% intervals on top of each other, as lines of different thickness or as bars of different transparency, so that the interval has no single hard edge.
+     - **The data and the estimate together.** A half-violin or a histogram of the observations next to the mean and its interval, so that the reader sees the spread of people and the uncertainty of the mean as two different things.
+     - **Counts in place of percentages.** For a proportion, draw 100 small squares and color as many as the percentage says ("63 of 100 riders"), with a second panel for the lower and upper ends of the interval.
+     - **Every participant's difference.** For a comparison within participants, one dot or one thin line per person, ordered by size, with the mean difference and its interval on top.
+     - **An idea of your own**, as long as you can say what each mark stands for.
+
+   Wilke's chapter 16, "Visualizing uncertainty", shows several of these. They are drawn with layers you already know: more than one `geom_` (R), or more than one call on the same `ax` (Python). You are expected to read documentation that was not covered in class.
+
+   **Bonus.** Resample your participants with replacement, 100 times, compute the mean each time, and draw the 100 means as faint lines or dots. This is a bootstrap; it needs a loop and nothing else.
+
+3. Show both versions to another student, without the title. Ask two questions: which group is higher, and how sure are you? In a comment, write three sentences: what the student answered for each version, which version led to the more accurate reading, and which one you would publish.
+
+4. Redraw Version A in the other language. In a comment, name one thing that was easier in each language.
+
+5. Turn one of your figures into a manuscript figure with the six steps from the lecture: figure number, a brief title in title case, short axis labels with units, a legend inside the figure, a note, and a file saved at a size you set.
+
+## Getting an interval in code
+
+The intervals in this project come from tests you already know. The functions below return them.
+
+- **R:** `t.test()` computes the interval, and `parameters::model_parameters()` turns the result into a one-row table with `CI_low` and `CI_high`.
+- **Python:** the t-test functions in `scipy.stats` (`ttest_1samp()`, `ttest_rel()`, `ttest_ind()`) return a result with a `.confidence_interval()` method. scipy is installed together with seaborn.
+- **Other confidence levels:** `conf.level = 0.8` in `t.test()`, and `confidence_level=0.8` in `.confidence_interval()`. In R, the table from `model_parameters()` still labels the interval as 95%, so keep track of the level yourself.
+
+## What to submit
+
+Submit on Moodle, as one zip file named `project3_<your name>.zip`, with:
+
+- your scripts: `haredi_norms`, `taxi_tips` and `uncertainty`, each as `.R` or `.py`;
+- a `figures/` folder with every figure, written there by the scripts;
+- no data files.
+
+Each script has to run from top to bottom on another computer: it gets or reads the data, and it writes its figures. For the taxi data, the script may assume the files are already in the folder that `bigdata.R` and `bigdata.py` use.
+
+## How it is judged
+
+By the checklist from the figure design lecture (`03_figure_design.R`):
+
+- **Truthful.** Bars start at zero, intervals are named and computed at the right unit, the data are visible when the sample is small.
+- **The comparison that matters.** What is compared sits side by side or on one axis.
+- **Purpose and audience.** A reader sees that the headline is true, or how true, from the figure alone. Labels are in plain language with units.
+- **Appearance.** Readable in grayscale and with color-vision deficiency, text readable at the saved size.
+
+For Part 3, the written answers count as much as the figures. A Version B that turned out harder to read than Version A, with a clear account of why, is a good submission.
