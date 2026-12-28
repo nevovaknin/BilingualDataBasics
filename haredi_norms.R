@@ -36,3 +36,4 @@ long %>%
   summarise(mean_self = mean(self), mean_norm = mean(norm),
             diff = mean_norm - mean_self,
             p = t.test(norm, self, paired = TRUE)$p.value)
+
