@@ -1,10 +1,12 @@
 from datetime import date
 from pathlib import Path
 
-import matplotlib.dates as mdates
-import matplotlib.pyplot as plt
-import numpy as np
 import polars as pl
+from plotnine import (
+    aes, annotate, geom_col, geom_errorbar, geom_hline, geom_line, geom_ribbon,
+    geom_text, ggplot, labs, scale_color_manual, scale_fill_manual, scale_x_date,
+    scale_y_continuous, theme, theme_bw,
+)
 from scipy import stats
 
 # Works when run from the project folder or from inside project3/
@@ -12,23 +14,32 @@ DATA = Path("data") if Path("data").exists() else Path("../data")
 OUT = Path("project3/figures") if Path("project3").exists() else Path("figures")
 OUT.mkdir(parents=True, exist_ok=True)
 
-# Scan the taxi files lazily (as in bigdata.py). Nothing is read until .collect().
+# Data ------------------------------------------------------------------
+
+# The taxi files from the Big Data lesson (download commands: top of bigdata.py).
+# Nothing is read until .collect().
 nyc = pl.scan_parquet(f"{DATA}/nyc-taxi/**/*.parquet", hive_partitioning=True)
 
-# Rides paid by card (tip > 0) with a fare under $15, January and February 2012.
-# Tip as a percent of the bill before the tip:
-#   Verifone (VTS): fare_amount + extra, CMT: total_amount - tip_amount
-# "button" = 1 if the tip is (to the cent) 20%, 25% or 30% of that bill, else 0.
+# The bill that each company's buttons take a percentage of:
+#   Verifone (VTS): fare_amount + extra
+#   CMT:            total_amount - tip_amount
 bill = (
     pl.when(pl.col("vendor_name") == "VTS")
     .then(pl.col("fare_amount") + pl.col("extra"))
     .otherwise(pl.col("total_amount") - pl.col("tip_amount"))
 )
-is_button = (
+
+# Did the passenger press a button? Yes if the tip is 20%, 25% or 30% of the
+# bill, give or take one cent for rounding.
+pressed_button = (
     ((pl.col("tip_amount") - 0.20 * bill).abs() <= 0.011)
     | ((pl.col("tip_amount") - 0.25 * bill).abs() <= 0.011)
     | ((pl.col("tip_amount") - 0.30 * bill).abs() <= 0.011)
 )
+
+# Rides with a fare under $15 and a recorded tip, January and February 2012.
+# The rows are filtered and the columns are selected BEFORE collecting, so only
+# the four columns we need are loaded into memory.
 rides = (
     nyc
     .filter(
@@ -38,104 +49,113 @@ rides = (
         pl.col("tip_amount") > 0,
         pl.col("vendor_name").is_in(["CMT", "VTS"]),
     )
-    .with_columns(
+    .select(
+        company=pl.col("vendor_name").replace({"VTS": "Verifone"}).cast(pl.Categorical),
+        day=pl.col("pickup_datetime").dt.date(),
         tip_pct=pl.col("tip_amount") / bill * 100,
-        button=is_button.cast(pl.Float64),
-        company=pl.when(pl.col("vendor_name") == "VTS").then(pl.lit("Verifone")).otherwise(pl.lit("CMT")),
+        button_pct=pressed_button.cast(pl.Float64) * 100, # 0 or 100, so the mean is a %
     )
+    .collect()
 )
 
 
-def add_ci(d):
-    # 95% CI of a mean from n, mean and sd (the same interval as a t-test)
-    half = stats.t.ppf(0.975, d["n"] - 1) * d["sd"] / np.sqrt(d["n"])
-    return d.with_columns(low=d["mean"] - half, high=d["mean"] + half)
+def mean_ci(values):
+    """Mean and 95% CI from a one-sample t-test. One observation = one ride."""
+    ci = stats.ttest_1samp(values, 0).confidence_interval(confidence_level=0.95)
+    return {"n": len(values), "mean": values.mean(), "low": ci.low, "high": ci.high}
 
 
-colors = {"Verifone": "#D55E00", "CMT": "#0072B2"}  # colorblind-friendly (Okabe-Ito)
-plt.rcParams.update({"font.size": 13})
+colors = {"Verifone": "#D55E00", "CMT": "#0072B2"} # colorblind-friendly (Okabe-Ito)
 
 # Graph 1 ---------------------------------------------------------------
-# Bars and dots: share of February card tips that are exactly 20%, 25% or 30% of
-# the bill. Lines: 95% CI of that share (a mean of 0/1 values). One observation = one ride.
-graph1 = add_ci(
-    rides
-    .filter(pl.col("month") == 2)
-    .group_by("company")
-    .agg(n=pl.len(), mean=pl.col("button").mean(), sd=pl.col("button").std())
-    .sort("company")
-    .collect()
-)
 
-fig, ax = plt.subplots(figsize=(9, 5))
-ax.bar(graph1["company"], graph1["mean"] * 100, color="lightgrey")
-ax.errorbar(
-    graph1["company"], graph1["mean"] * 100,
-    yerr=[(graph1["mean"] - graph1["low"]) * 100, (graph1["high"] - graph1["mean"]) * 100],
-    fmt="o", color="#0072B2",
+february = rides.filter(pl.col("day") >= date(2012, 2, 1))
+graph1 = pl.DataFrame([
+    {"company": company, **mean_ci(february.filter(pl.col("company") == company)["button_pct"])}
+    for company in colors
+]).with_columns(label=pl.col("mean").round(0).cast(pl.Int64).cast(pl.String) + "%")
+
+# Bars: share of February tips that are exactly 20%, 25% or 30% of the bill.
+# Error bars: 95% CI of that share. One observation = one ride.
+# (With millions of rides the intervals are too narrow to see.)
+p1 = (
+    ggplot(graph1, aes(x="company", y="mean", fill="company"))
+    + geom_col(width=0.6)
+    + geom_errorbar(aes(ymin="low", ymax="high"), width=0.1)
+    + geom_hline(yintercept=50, linetype="dashed")
+    + geom_text(aes(label="label"), nudge_y=4)
+    + annotate("text", x=1.5, y=53, label="Half of tippers")
+    + scale_fill_manual(values=colors)
+    + scale_y_continuous(limits=(0, 100))
+    + labs(
+        title="Most tippers just press a button",
+        x="Company that made the payment screen",
+        y="Tips that match a button (% of rides)",
+    )
+    + theme_bw(base_size=13)
+    + theme(legend_position="none") # the x axis already names the companies
 )
-ax.axhline(50, linestyle="--", color="black")
-ax.set(
-    title="Most tippers just press a button",
-    xlabel="Taxi payment screen",
-    ylabel="Tippers who pressed a button, % of rides",
-    ylim=(0, 100),
-)
-ax.spines[["top", "right"]].set_visible(False)
-fig.tight_layout()
-fig.savefig(OUT / "taxi_tips_1.png", dpi=300)
+p1.save(OUT / "taxi_tips_1.png", width=23, height=13, units="cm", dpi=300)
 
 # Graph 2 ---------------------------------------------------------------
-# Lines: mean tip (% of the bill) for each day. Bands: 95% CI of that daily mean.
-# One observation = one ride. CMT never changed its buttons, so it shows
-# what happens to tips when nothing changes.
-graph2 = add_ci(
-    rides
-    .with_columns(day=pl.col("pickup_datetime").dt.date())
-    .group_by("day", "company")
-    .agg(n=pl.len(), mean=pl.col("tip_pct").mean(), sd=pl.col("tip_pct").std())
-    .sort("day")
-    .collect()
-)
 
-fig, ax = plt.subplots(figsize=(9, 5))
-# grey area: the two weeks in which Verifone's tips fall (read off the lines)
-ax.axvspan(date(2012, 1, 16), date(2012, 1, 26), color="lightgrey", alpha=0.5)
-ax.text(date(2012, 1, 21), 25, "Verifone switches\nto percent buttons", ha="center", va="top", fontsize=11)
-for company, color in colors.items():
-    d = graph2.filter(pl.col("company") == company)
-    ax.fill_between(d["day"], d["low"], d["high"], color=color, alpha=0.3)
-    ax.plot(d["day"], d["mean"], color=color, label=company)
-ax.set(
-    title="When the buttons changed, so did the tips",
-    xlabel="Date of ride (2012)",
-    ylabel="Average tip, % of the bill",
+graph2 = pl.DataFrame([
+    {"company": company, "day": day, **mean_ci(d["tip_pct"])}
+    for (company, day), d in rides.group_by("company", "day")
+]).sort("day")
+
+# Lines: mean tip (% of the bill) on each day.
+# Bands: 95% CI of that daily mean. One observation = one ride.
+# CMT never changed its buttons, so it shows what happens to tips when nothing
+# changes. Only Verifone's tips drop, so the drop is not just a change in season.
+# (Verifone's line starts on January 2: the data has no Verifone rides on January 1.)
+p2 = (
+    ggplot(graph2, aes(x="day", y="mean", color="company", fill="company"))
+    + geom_ribbon(aes(ymin="low", ymax="high"), alpha=0.3, color="none")
+    + geom_line(size=1)
+    + annotate(
+        "text", x=date(2012, 1, 26), y=22.5, ha="left",
+        label="Verifone switches from\ndollar to percent buttons",
+    )
+    + scale_color_manual(values=colors)
+    + scale_fill_manual(values=colors)
+    + scale_x_date(
+        breaks=[date(2012, 1, 1), date(2012, 1, 15), date(2012, 2, 1), date(2012, 2, 15), date(2012, 2, 29)],
+        labels=["Jan 1", "Jan 15", "Feb 1", "Feb 15", "Feb 29"],
+    )
+    + labs(
+        title="When the buttons changed, so did the tips",
+        x="Date of ride (2012)",
+        y="Average tip (% of the bill)",
+        color="Payment screen",
+        fill="Payment screen",
+    )
+    + theme_bw(base_size=13)
 )
-ax.legend(title="Payment screen", frameon=False)
-ax.spines[["top", "right"]].set_visible(False)
-ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %d"))
-fig.tight_layout()
-fig.savefig(OUT / "taxi_tips_2.png", dpi=300)
+p2.save(OUT / "taxi_tips_2.png", width=23, height=13, units="cm", dpi=300)
 
 # How wide are the confidence intervals here, compared to Part 1? --------
-# Very narrow. In Graph 1 the interval is about 0.11 percentage points wide
-# (about 3 million rides per company), so it is hidden behind the dot.
-# In Graph 2 a daily interval is about 0.1 (CMT) to 0.3 (Verifone) points of tip,
-# while the change we care about is about 3 points. In Part 1 the intervals were
-# roughly 0.3 points wide on a 1-6 scale with 143 people, about the size of the effects.
+
+# Very narrow. In Graph 1 the interval is about 0.1 percentage points wide (about
+# 3 million rides per company), too narrow to see. In Graph 2 a daily interval is
+# about 0.1 (CMT) to 0.3 (Verifone) points wide, while the drop is about 3 points.
+# In Part 1 the intervals are 0.3-0.4 points wide on a 1-6 scale in Graph 1 (143
+# participants), about as big as the differences themselves, and 0.2-0.7 points in
+# Graph 2, where the widest belongs to the smallest subgroup (Modern, 31 people).
 #
 # What they do NOT tell us about:
 # - Who is missing: cash tips are not recorded, so we only see card payers.
-# - Sampling: this is (almost) all rides, not a random sample of passengers,
-#   so the CI says little about other months, years or cities.
-# - Dependence: rides are not independent (same drivers, same passengers),
-#   which makes the real interval wider than the one drawn.
-# - Cause: Verifone's screens were switched over about two weeks, and anything else
-#   that happened to Verifone taxis in January is mixed into the change.
-# - Our definition: "button" means exactly 20%, 25% or 30% to the cent of the bill.
-print(graph1.with_columns(width=(pl.col("high") - pl.col("low")) * 100))
+# - Generalizing: these are almost all the rides of two months, not a random
+#   sample, so the CI says little about other months, years or cities.
+# - Dependence: rides are not independent (the same drivers and passengers appear
+#   many times), so the real uncertainty is larger than the interval.
+# - Cause: Verifone's tips fall over about ten days (January 16-26), and anything
+#   else that happened only in Verifone taxis then is mixed into the change.
+# - Our definition: a typed tip that happens to equal 20%, 25% or 30% of the bill
+#   is also counted as a button press.
+print(graph1.with_columns(width=pl.col("high") - pl.col("low")))
 print(
     graph2.with_columns(width=pl.col("high") - pl.col("low"))
     .group_by("company")
-    .agg(median_width=pl.col("width").median())
+    .agg(pl.col("width").median())
 )
